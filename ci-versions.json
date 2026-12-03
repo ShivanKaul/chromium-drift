@@ -6,10 +6,10 @@
     "chromiumVersion": "158.0.8127.37"
   },
   "vivaldi": {
-    "chromiumMajor": 156,
-    "lastUpdated": "2026-11-18",
+    "chromiumMajor": 158,
+    "lastUpdated": "2026-12-03",
     "source": "extracted from Linux .deb binary",
-    "chromiumVersion": "156.0.8078.110"
+    "chromiumVersion": "158.0.8127.88"
   },
   "dia": {
     "chromiumMajor": 158,
@@ -19,8 +19,8 @@
   },
   "helium": {
     "chromiumMajor": 158,
-    "lastUpdated": "2026-11-25",
+    "lastUpdated": "2026-12-03",
     "source": "extracted from helium-linux release tag via helium-chromium/chromium_version.txt",
-    "chromiumVersion": "158.0.8127.88"
+    "chromiumVersion": "158.0.8127.107"
   }
 }
