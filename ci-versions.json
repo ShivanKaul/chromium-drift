@@ -13,9 +13,9 @@
   },
   "dia": {
     "chromiumMajor": 158,
-    "lastUpdated": "2026-11-25",
+    "lastUpdated": "2026-12-04",
     "source": "extracted from macOS ZIP Info.plist",
-    "chromiumVersion": "158.0.8127.89"
+    "chromiumVersion": "158.0.8127.108"
   },
   "helium": {
     "chromiumMajor": 158,
