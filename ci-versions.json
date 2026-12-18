@@ -13,14 +13,14 @@
   },
   "dia": {
     "chromiumMajor": 159,
-    "lastUpdated": "2026-12-16",
+    "lastUpdated": "2026-12-18",
     "source": "extracted from macOS ZIP Info.plist",
-    "chromiumVersion": "159.0.8154.108"
+    "chromiumVersion": "159.0.8154.113"
   },
   "helium": {
     "chromiumMajor": 159,
-    "lastUpdated": "2026-12-17",
+    "lastUpdated": "2026-12-18",
     "source": "extracted from helium-linux release tag via helium-chromium/chromium_version.txt",
-    "chromiumVersion": "159.0.8154.107"
+    "chromiumVersion": "159.0.8154.112"
   }
 }
