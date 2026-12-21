@@ -318,6 +318,24 @@ await test("Edge: returns Stable product with releases", async () => {
   assert(major >= 100 && major <= 250, "major should be in Chromium range");
 });
 
+await test("Edge: fetcher picks the newest MacOS release, not the first listed", async () => {
+  const { edge, newestRelease, compareVersions } = await import("../lib/fetchers.js");
+  // Unit check: a stale entry listed first must not win.
+  const picked = newestRelease([
+    { ProductVersion: "152.0.4191.53" },
+    { ProductVersion: "159.0.4402.72" },
+    { ProductVersion: "159.0.4402.9" },
+  ]);
+  assert(picked.ProductVersion === "159.0.4402.72", "got " + picked.ProductVersion);
+  // Live check: the fetcher's result is the max MacOS version the API lists.
+  const r = await f("https://edgeupdates.microsoft.com/api/products");
+  const data = await r.json();
+  const macs = data.find((p) => p.Product === "Stable").Releases.filter((x) => x.Platform === "MacOS");
+  const max = macs.map((x) => x.ProductVersion).sort(compareVersions).at(-1);
+  const res = await edge();
+  assert(res.chromiumVersion === max, "fetcher returned " + res.chromiumVersion + ", newest MacOS is " + max);
+});
+
 await test("Brave: versions.brave.com has release channel", async () => {
   const r = await f("https://versions.brave.com/latest/brave-versions.json");
   const data = await r.json();
