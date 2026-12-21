@@ -151,19 +151,64 @@ await test("parseDebFilename: picks last entry when multiple versions exist", ()
   assert(best === "pool/main/vivaldi-stable_7.9.3970.59-1_amd64.deb", "should pick the latest version");
 });
 
-await test("Chromium version broad search: filters by third component > 1000", () => {
-  const candidates = [
-    "109.236.119.2",   // IP address
-    "127.0.0.1",       // localhost
-    "146.0.7680.211",  // Chromium version
-    "146.0.3856.109",  // Vivaldi internal version
-    "185.228.168.10",  // IP address
-  ].filter((v) => {
-    const parts = v.split(".");
-    return parts.length === 4 && parseInt(parts[2], 10) > 1000;
-  });
-  assert(candidates.length === 2, "should find 2 candidates (7680 and 3856)");
-  assert(candidates.includes("146.0.7680.211"), "should include Chromium version");
+const { pickChromiumVersion, extractChromeVersionBroadSearch } =
+  await import("../.github/extract-version.js");
+
+await test("Chromium version broad search: drops IPs and third component <= 1000", () => {
+  const ver = pickChromiumVersion([
+    "109.236.119.2",
+    "127.0.0.1",
+    "146.0.7680.211",
+    "185.228.168.10",
+  ].join("\n"));
+  assert(ver === "146.0.7680.211", "got " + ver);
+});
+
+await test("Chromium version broad search: compares numerically, not as text", () => {
+  const ver = pickChromiumVersion(["156.0.8078.99", "156.0.8078.161", "153.0.8010.5"].join("\n"));
+  assert(ver === "156.0.8078.161", "got " + ver);
+});
+
+await test("Chromium version broad search: ignores Chrome/ UA tokens (#33)", () => {
+  // From Vivaldi 8.3.4191.59.
+  const ver = pickChromiumVersion([
+    "149.072.2701.14331",
+    "153.0.8010.0",
+    "153.0.8010.5",
+    "156.0.8078.159",
+    "Chrome/159.0.8154.108",
+  ].join("\n"));
+  assert(ver === "156.0.8078.159", "got " + ver);
+});
+
+await test("Chromium version broad search: throws when only Chrome/ tokens match", () => {
+  let threw = false;
+  try { pickChromiumVersion("Chrome/159.0.8154.108\nChrome/159.0.0.0"); } catch { threw = true; }
+  assert(threw, "should throw rather than return a UA token");
+});
+
+await test("Chromium version broad search: shell pipeline keeps Chrome/ prefix on matches", async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
+  const { execFileSync } = await import("node:child_process");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "cd-test-"));
+  try {
+    mkdirSync(join(dir, "root/opt/vivaldi"), { recursive: true });
+    writeFileSync(join(dir, "root/opt/vivaldi/vivaldi-bin"), [
+      "\x7fELF",
+      "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.108 Safari/537.36",
+      "156.0.8078.159",
+      "8.3.4191.59",
+      "185.228.168.10",
+    ].join("\0"));
+    const tarPath = join(dir, "data.tar");
+    execFileSync("tar", ["-C", join(dir, "root"), "-cf", tarPath, "./opt"]);
+    const ver = extractChromeVersionBroadSearch(tarPath, "./opt/vivaldi/vivaldi-bin");
+    assert(ver === "156.0.8078.159", "got " + ver);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 await test("Brave versions.json: finds release channel entry", () => {

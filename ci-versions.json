@@ -6,10 +6,10 @@
     "chromiumVersion": "159.0.8154.59"
   },
   "vivaldi": {
-    "chromiumMajor": 159,
-    "lastUpdated": "2026-12-16",
+    "chromiumMajor": 156,
+    "lastUpdated": "2026-12-20",
     "source": "extracted from Linux .deb binary",
-    "chromiumVersion": "159.0.8154.108"
+    "chromiumVersion": "156.0.8078.161"
   },
   "dia": {
     "chromiumMajor": 159,

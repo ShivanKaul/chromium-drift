@@ -14,6 +14,7 @@ import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync } from "no
 import { execSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { versionCompare, tarFlag, extractChromeVersionBroadSearch } from "./extract-version.js";
 
 const FETCH_TIMEOUT = 15_000;
 const DOWNLOAD_TIMEOUT = 120_000;
@@ -94,21 +95,6 @@ function extractDataTar(debPath, tmpDir) {
   }
 }
 
-// Compare two dotted version strings (e.g., "147.0.7727.117" > "146.0.7680.201").
-function versionCompare(a, b) {
-  const pa = a.split(".").map(Number);
-  const pb = b.split(".").map(Number);
-  for (let i = 0; i < 4; i++) {
-    if (pa[i] !== pb[i]) return pa[i] - pb[i];
-  }
-  return 0;
-}
-
-// Tar flag: -J for .xz, nothing for plain .tar
-function tarFlag(path) {
-  return path.endsWith(".xz") ? "-xJf" : "-xf";
-}
-
 // Extract Chrome/X.X.X.X from a binary inside a data.tar.
 function extractChromeVersionFromDeb(dataTarPath, binaryPath) {
   const cmd =
@@ -121,38 +107,6 @@ function extractChromeVersionFromDeb(dataTarPath, binaryPath) {
   const out = execSync(cmd, { encoding: "utf8", timeout: 60_000 }).trim();
   if (!out) throw new Error("Chrome version not found in binary");
   return out;
-}
-
-// Fallback: search for plausible Chromium version strings (major >= 100)
-// in the binary, for browsers like Vivaldi that override Chrome/ to their
-// own version.
-function extractChromeVersionBroadSearch(dataTarPath, binaryPath) {
-  const cmd =
-    `tar ${tarFlag(dataTarPath)} "${dataTarPath}" --to-stdout "${binaryPath}" 2>&1` +
-    ` | strings` +
-    ` | grep -oE '\\b1[0-9]{2}\\.[0-9]+\\.[0-9]+\\.[0-9]+\\b'` +
-    ` | sort -u`;
-  const out = execSync(cmd, { encoding: "utf8", timeout: 60_000 }).trim();
-  if (!out) throw new Error("No plausible Chromium version found");
-
-  // Filter for versions that look like Chromium builds (third component > 1000)
-  const candidates = out.split("\n").filter((v) => {
-    const parts = v.split(".");
-    return parts.length === 4 && parseInt(parts[2], 10) > 1000;
-  });
-
-  if (!candidates.length) throw new Error("No Chromium-like versions found");
-
-  // Pick the highest version
-  candidates.sort((a, b) => {
-    const pa = a.split(".").map(Number);
-    const pb = b.split(".").map(Number);
-    for (let i = 0; i < 4; i++) {
-      if (pa[i] !== pb[i]) return pa[i] - pb[i];
-    }
-    return 0;
-  });
-  return candidates[candidates.length - 1];
 }
 
 // ---------------------------------------------------------------------------
@@ -197,22 +151,7 @@ async function detectVivaldi() {
     console.log("  Extracting Chromium version...");
     const dataTar = extractDataTar(path, tmp);
     const binaryPath = "./opt/vivaldi/vivaldi-bin";
-
-    // Vivaldi overrides Chrome/ with its own version in the UA string,
-    // so the standard Chrome/X.X.X.X grep may return Vivaldi's version
-    // (e.g., Chrome/7.9.3970.59). Try the standard approach first, and
-    // if the major is < 100, fall back to broad search.
-    let ver;
-    try {
-      ver = extractChromeVersionFromDeb(dataTar, binaryPath);
-      if (parseInt(ver, 10) < 100) {
-        console.log("  Chrome/ version is Vivaldi's own (" + ver + "), using broad search...");
-        ver = extractChromeVersionBroadSearch(dataTar, binaryPath);
-      }
-    } catch {
-      console.log("  Standard extraction failed, trying broad search...");
-      ver = extractChromeVersionBroadSearch(dataTar, binaryPath);
-    }
+    const ver = extractChromeVersionBroadSearch(dataTar, binaryPath);
     console.log("  Found: " + ver);
     return { chromiumVersion: ver, chromiumMajor: parseInt(ver, 10) };
   } finally {
