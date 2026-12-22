@@ -1,9 +1,9 @@
 {
   "opera": {
     "chromiumMajor": 159,
-    "lastUpdated": "2026-12-11",
+    "lastUpdated": "2026-12-22",
     "source": "extracted from Linux .deb binary",
-    "chromiumVersion": "159.0.8154.59"
+    "chromiumVersion": "159.0.8154.108"
   },
   "vivaldi": {
     "chromiumMajor": 156,
