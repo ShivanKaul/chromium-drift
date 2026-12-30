@@ -7,9 +7,9 @@
   },
   "vivaldi": {
     "chromiumMajor": 156,
-    "lastUpdated": "2026-12-20",
+    "lastUpdated": "2026-12-30",
     "source": "extracted from Linux .deb binary",
-    "chromiumVersion": "156.0.8078.161"
+    "chromiumVersion": "156.0.8078.164"
   },
   "dia": {
     "chromiumMajor": 159,
